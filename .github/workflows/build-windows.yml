@@ -5,73 +5,100 @@ on:
   push:
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   build:
+    name: Build SHINOVA for Windows
     runs-on: windows-latest
 
     steps:
+      # 1. Download source code
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Set up Python
-        uses: actions/setup-python@v6
-        with:
-          python-version: '3.12'
-          architecture: 'x64'
-
-      - name: Remove WindowsApps Python alias
-        shell: pwsh
-        run: |
-          $env:Path = (($env:Path -split ';' | Where-Object {
-            $_ -and ($_ -notmatch '(?i)\\Microsoft\\WindowsApps\\?$')
-          }) -join ';')
-
-          "PATH=$env:Path" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
-
-          python --version
-          where.exe python
-
-      - name: Verify Python
-        shell: pwsh
-        run: |
-          python --version
-          where.exe python
-
-      - name: Install Qt
+      # 2. Install Qt and let the action manage Python
+      - name: Install Qt 6.7.3
         uses: jurplel/install-qt-action@v4
         with:
-          setup-python: false
           version: '6.7.3'
+          host: 'windows'
+          target: 'desktop'
           arch: 'win64_msvc2019_64'
-          modules: 'qtdeclarative qtshadertools qtquickcontrols2'
+          setup-python: true
+          archives: 'qtbase qtdeclarative qtshadertools'
+          cache: true
 
+      # 3. Configure Microsoft Visual C++
       - name: Set up MSVC
         uses: ilammy/msvc-dev-cmd@v1
 
-      - name: Configure and build
+      # 4. Verify build tools
+      - name: Verify build tools
+        shell: pwsh
+        run: |
+          cmake --version
+          ninja --version
+          cl
+
+          if ($LASTEXITCODE -ne 0) {
+            throw "Build tools are not configured correctly"
+          }
+
+          Write-Host "Qt root: $env:QT_ROOT_DIR"
+
+      # 5. Configure CMake
+      - name: Configure CMake
         shell: pwsh
         run: |
           cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
-          if ($LASTEXITCODE -ne 0) { throw "CMake configuration failed" }
 
-          cmake --build build
-          if ($LASTEXITCODE -ne 0) { throw "Build failed" }
+          if ($LASTEXITCODE -ne 0) {
+            throw "CMake configuration failed"
+          }
+
+      # 6. Compile SHINOVA
+      - name: Build SHINOVA
+        shell: pwsh
+        run: |
+          cmake --build build --config Release
+
+          if ($LASTEXITCODE -ne 0) {
+            throw "SHINOVA compilation failed"
+          }
 
           if (!(Test-Path "build/SHINOVA.exe")) {
-            Get-ChildItem build -Filter SHINOVA.exe -Recurse
+            Get-ChildItem build -Filter "*.exe" -Recurse
             throw "SHINOVA.exe was not generated"
           }
 
-          New-Item -ItemType Directory -Force dist
-          Copy-Item "build/SHINOVA.exe" "dist/"
+          Write-Host "SHINOVA.exe successfully generated"
 
-          windeployqt --qmldir qml dist/SHINOVA.exe
-          if ($LASTEXITCODE -ne 0) { throw "Qt deployment failed" }
+      # 7. Deploy Qt dependencies
+      - name: Deploy Windows dependencies
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force dist | Out-Null
 
-      - name: Upload Windows application
+          Copy-Item "build/SHINOVA.exe" "dist/SHINOVA.exe"
+
+          windeployqt --release --compiler-runtime --qmldir qml dist/SHINOVA.exe
+
+          if ($LASTEXITCODE -ne 0) {
+            throw "Qt deployment failed"
+          }
+
+          Write-Host "Windows deployment completed"
+
+          Get-ChildItem dist -Recurse
+
+      # 8. Upload final application
+      - name: Upload SHINOVA Windows artifact
         uses: actions/upload-artifact@v4
         with:
-          name: SHINOVA-windows
+          name: SHINOVA-Windows-x64
           path: dist/
-
- 
+          if-no-files-found: error
+          compression-level: 6
+          retention-days: 14
