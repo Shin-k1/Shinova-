@@ -27,15 +27,23 @@ jobs:
           "PATH=$env:Path" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
 
           python --version
-          where.exe python
+          where.exe python  
+          
+- name: Verify Python
+  shell: pwsh
+  run: | 
+    python --version
+    where.exe python
 
-      - name: Install Qt
-        uses: jurplel/install-qt-action@v4
-        with:
-          version: '6.7.3'
-          arch: 'win64_msvc2019_64'
-          modules: 'qtdeclarative qtshadertools qtquickcontrols2'
+- name: Install Qt
+  uses: jurplel/install-qt-action@v4
+  with:
+    setup-python: false
+    version: '6.7.3'
+    arch: 'win64_msvc2019_64'
+    modules: 'qtdeclarative qtshadertools qtquickcontrols2'
 
+      
       - name: Set up MSVC
         uses: ilammy/msvc-dev-cmd@v1
 
