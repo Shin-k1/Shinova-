@@ -1,0 +1,30 @@
+
+name: Build Windows
+
+on: [push, workflow_dispatch]
+
+jobs:
+  build:
+    runs-on: windows-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: jurplel/install-qt-action@v4
+        with:
+          version: '6.7.3'
+          arch: 'win64_msvc2019_64'
+
+      - uses: ilammy/msvc-dev-cmd@v1
+
+      - run: |
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+          cmake --build build
+          mkdir dist
+          copy build\SHINOVA.exe dist\
+          windeployqt --qmldir qml dist\SHINOVA.exe
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SHINOVA-windows
+          path: dist
