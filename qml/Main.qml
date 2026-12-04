@@ -72,7 +72,13 @@ Window {
                         Rectangle { anchors.fill: parent; anchors.margins: 14; radius: 16; color: "transparent"
                             border.width: 2; border.color: drop.containsDrag ? Theme.accent : Qt.rgba(1,1,1,0.35) }
                         ColumnLayout { anchors.centerIn: parent; spacing: 10
-                            Text { text: "Drop your media files here"; color: app.fg; font { pixelSize: 26; bold: true }; Layout.alignment: Qt.AlignHCenter }
+                           Text {
+    text: "Drop your media files here"
+    color: app.fg
+    font.pixelSize: 26
+    font.bold: true
+    Layout.alignment: Qt.AlignHCenter
+}
                             Text { text: "Video · Audio · Batch files"; color: app.fg; opacity: 0.8; Layout.alignment: Qt.AlignHCenter }
                             Rectangle { Layout.alignment: Qt.AlignHCenter; width: 190; height: 50; radius: 25; color: Theme.accent
                                 Text { anchors.centerIn: parent; text: "+  Choose Files"; color: "white"; font { pixelSize: 16; bold: true } }
