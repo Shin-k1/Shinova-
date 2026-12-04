@@ -1,4 +1,5 @@
 
+
 name: Build Windows
 
 on: [push, workflow_dispatch]
@@ -14,17 +15,24 @@ jobs:
         with:
           version: '6.7.3'
           arch: 'win64_msvc2019_64'
+          modules: 'qtdeclarative qtshadertools qtquickcontrols2'
 
       - uses: ilammy/msvc-dev-cmd@v1
 
-      - run: |
+      - name: Configure and build
+        shell: pwsh
+        run: |
           cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
           cmake --build build
-          mkdir dist
-          copy build\SHINOVA.exe dist\
-          windeployqt --qmldir qml dist\SHINOVA.exe
+          if (!(Test-Path "build/SHINOVA.exe")) {
+            Get-ChildItem build -Filter SHINOVA.exe -Recurse
+            throw "SHINOVA.exe was not generated"
+          }
+          New-Item -ItemType Directory -Force dist
+          Copy-Item "build/SHINOVA.exe" "dist/"
+          windeployqt --qmldir qml dist/SHINOVA.exe
 
       - uses: actions/upload-artifact@v4
         with:
           name: SHINOVA-windows
-          path: dist
+          path: dist/
