@@ -141,7 +141,15 @@ Window {
         }
     }
     FileDialog { id: files; fileMode: FileDialog.OpenFiles; nameFilters: ["Media (*.mp4 *.mkv *.mov *.avi *.webm *.mp3 *.wav)"]
-        onAccepted: for (var u of selectedFiles) queue.append({ name: u.toString().split("/").pop(), url: u.toString() }) }
+     onAccepted: {
+    for (var i = 0; i < selectedFiles.length; i++) {
+        var u = selectedFiles[i]
+        queue.append({
+            name: u.toString().split("/").pop(),
+            url: u.toString()
+        })
+    }
+}
     FileDialog { id: wallDialog; nameFilters: ["Images (*.png *.jpg *.jpeg *.webp *.bmp)"]
         onAccepted: { app.wallSrc = selectedFile; app.custom = true; Theme.useWallpaper(selectedFile); Theme.mode = "dynamic" } }
 }
