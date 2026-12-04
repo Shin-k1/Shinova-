@@ -1,7 +1,9 @@
 
 name: Build Windows
 
-on: [push, workflow_dispatch]
+on:
+  push:
+  workflow_dispatch:
 
 jobs:
   build:
@@ -27,23 +29,22 @@ jobs:
           "PATH=$env:Path" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
 
           python --version
-          where.exe python  
-          
-- name: Verify Python
-  shell: pwsh
-  run: | 
-    python --version
-    where.exe python
+          where.exe python
 
-- name: Install Qt
-  uses: jurplel/install-qt-action@v4
-  with:
-    setup-python: false
-    version: '6.7.3'
-    arch: 'win64_msvc2019_64'
-    modules: 'qtdeclarative qtshadertools qtquickcontrols2'
+      - name: Verify Python
+        shell: pwsh
+        run: |
+          python --version
+          where.exe python
 
-      
+      - name: Install Qt
+        uses: jurplel/install-qt-action@v4
+        with:
+          setup-python: false
+          version: '6.7.3'
+          arch: 'win64_msvc2019_64'
+          modules: 'qtdeclarative qtshadertools qtquickcontrols2'
+
       - name: Set up MSVC
         uses: ilammy/msvc-dev-cmd@v1
 
@@ -51,7 +52,10 @@ jobs:
         shell: pwsh
         run: |
           cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+          if ($LASTEXITCODE -ne 0) { throw "CMake configuration failed" }
+
           cmake --build build
+          if ($LASTEXITCODE -ne 0) { throw "Build failed" }
 
           if (!(Test-Path "build/SHINOVA.exe")) {
             Get-ChildItem build -Filter SHINOVA.exe -Recurse
@@ -62,9 +66,12 @@ jobs:
           Copy-Item "build/SHINOVA.exe" "dist/"
 
           windeployqt --qmldir qml dist/SHINOVA.exe
+          if ($LASTEXITCODE -ne 0) { throw "Qt deployment failed" }
 
       - name: Upload Windows application
         uses: actions/upload-artifact@v4
         with:
           name: SHINOVA-windows
           path: dist/
+
+ 
