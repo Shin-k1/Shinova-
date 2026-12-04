@@ -1,5 +1,4 @@
 
-
 name: Build Windows
 
 on: [push, workflow_dispatch]
@@ -9,30 +8,55 @@ jobs:
     runs-on: windows-latest
 
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout repository
+        uses: actions/checkout@v4
 
-      - uses: jurplel/install-qt-action@v4
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+          architecture: 'x64'
+
+      - name: Remove WindowsApps Python alias
+        shell: pwsh
+        run: |
+          $env:Path = (($env:Path -split ';' | Where-Object {
+            $_ -and ($_ -notmatch '(?i)\\Microsoft\\WindowsApps\\?$')
+          }) -join ';')
+
+          "PATH=$env:Path" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+
+          python --version
+          where.exe python
+
+      - name: Install Qt
+        uses: jurplel/install-qt-action@v4
         with:
           version: '6.7.3'
           arch: 'win64_msvc2019_64'
           modules: 'qtdeclarative qtshadertools qtquickcontrols2'
 
-      - uses: ilammy/msvc-dev-cmd@v1
+      - name: Set up MSVC
+        uses: ilammy/msvc-dev-cmd@v1
 
       - name: Configure and build
         shell: pwsh
         run: |
           cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
           cmake --build build
+
           if (!(Test-Path "build/SHINOVA.exe")) {
             Get-ChildItem build -Filter SHINOVA.exe -Recurse
             throw "SHINOVA.exe was not generated"
           }
+
           New-Item -ItemType Directory -Force dist
           Copy-Item "build/SHINOVA.exe" "dist/"
+
           windeployqt --qmldir qml dist/SHINOVA.exe
 
-      - uses: actions/upload-artifact@v4
+      - name: Upload Windows application
+        uses: actions/upload-artifact@v4
         with:
           name: SHINOVA-windows
           path: dist/
