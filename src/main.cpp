@@ -1,6 +1,7 @@
 #include <QGuiApplication>
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
+#include <QUrl>
 #include "ThemeEngine.h"
 
 int main(int argc, char *argv[]) {
@@ -11,6 +12,6 @@ int main(int argc, char *argv[]) {
     engine.rootContext()->setContextProperty("Theme", &theme);
     QObject::connect(&engine, &QQmlApplicationEngine::objectCreationFailed,
                      &app, [] { QCoreApplication::exit(-1); }, Qt::QueuedConnection);
-    engine.loadFromModule("SHINOVA", "Main");
+    engine.load(QUrl(QStringLiteral("qrc:/qml/Main.qml")));
     return app.exec();
 }
